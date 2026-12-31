@@ -228,9 +228,9 @@
           <p class="flagship-note">Runs on live Mainnet market feeds · Zero wallet required</p>
         </div>
 
-        <!-- Hardware-styled product bezel with subtle scroll elevation -->
+        <!-- Hardware-styled product bezel with scroll perspective settle and pointer spotlight -->
         <div class="showcase-stage reveal" id="showcase-stage">
-          <div class="browser-frame" id="showcase-frame">
+          <div class="browser-frame" id="showcase-frame" data-spotlight>
             <div class="browser-chrome" aria-hidden="true">
               <div class="browser-dots">
                 <span></span>
@@ -238,7 +238,10 @@
                 <span></span>
               </div>
               <div class="browser-url">trading-terminal-opal-iota.vercel.app/?demo=1</div>
-              <div class="browser-chrome-spacer"></div>
+              <div class="browser-live-pill">
+                <span class="live-pulse"></span>
+                <span class="browser-live-label">Live Mainnet Feed</span>
+              </div>
             </div>
             <div class="browser-viewport">
               <img
@@ -255,7 +258,7 @@
 
         <!-- Architecture Bento Strip -->
         <div class="flagship-bento">
-          <article class="pro-card reveal">
+          <article class="pro-card reveal" data-spotlight>
             <p class="pro-card-kicker">Real-Time Ingestion</p>
             <h3>Sub-second WebSocket engine.</h3>
             <p>
@@ -265,7 +268,7 @@
             </p>
           </article>
 
-          <article class="pro-card reveal">
+          <article class="pro-card reveal" data-spotlight>
             <p class="pro-card-kicker">Financial Precision</p>
             <h3>Zero native float math.</h3>
             <p>
@@ -275,7 +278,7 @@
             </p>
           </article>
 
-          <article class="pro-card reveal">
+          <article class="pro-card reveal" data-spotlight>
             <p class="pro-card-kicker">Hardened Execution</p>
             <h3>Security &amp; CI first.</h3>
             <p>
@@ -320,6 +323,30 @@
                 loading="lazy"
                 decoding="async"
               />
+              <div class="media-badge media-badge--forecast" aria-hidden="true">
+                <svg
+                  class="forecast-spark"
+                  width="38"
+                  height="16"
+                  viewBox="0 0 38 16"
+                  fill="none"
+                >
+                  <path
+                    class="forecast-cone"
+                    d="M16 10 L36 3 L36 14 Z"
+                    fill="rgba(52, 211, 153, 0.16)"
+                  />
+                  <path
+                    class="forecast-line"
+                    d="M2 12 L9 9.5 L16 10 L24 7 L36 4"
+                    stroke="#34d399"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span>100-Path Forecast</span>
+              </div>
             </div>
             <div class="project-body">
               <p class="project-tag">NLP · Deep Learning</p>
@@ -369,6 +396,12 @@
                 loading="lazy"
                 decoding="async"
               />
+              <div class="media-badge media-badge--scan" aria-hidden="true">
+                <span class="scan-track">
+                  <span class="scan-shimmer"></span>
+                </span>
+                <span>1,500+ Equities · Daily</span>
+              </div>
             </div>
             <div class="project-body">
               <p class="project-tag">ETL Pipeline · CI/CD</p>
@@ -458,9 +491,12 @@
                 decoding="async"
               />
               <span class="play-badge" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M8 5.14v14l11-7-11-7Z" />
-                </svg>
+                <span class="play-badge-icon">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M8 5.14v14l11-7-11-7Z" />
+                  </svg>
+                </span>
+                <span class="play-badge-label">Watch Demo</span>
               </span>
             </button>
           </article>

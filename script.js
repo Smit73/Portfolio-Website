@@ -2,22 +2,32 @@
   "use strict";
 
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const hasFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-  // Enable progressive reveal styles strictly once JS runs.
+  // Enable progressive blur-to-sharp reveal styles strictly once JS runs.
   if (!prefersReducedMotion) {
     document.documentElement.classList.add("js-ready");
   }
 
   /* ------------------------------------------------------------------------
-     1. Scroll Reveal (IntersectionObserver)
+     1. Staggered Blur-to-Sharp Scroll Reveal (IntersectionObserver)
      ------------------------------------------------------------------------ */
   const revealNodes = document.querySelectorAll(".reveal");
+
+  function settleReveal(node) {
+    // Clear reveal delay and blur filter layer once entrance settles so hover stays snappy.
+    window.setTimeout(() => {
+      node.classList.add("is-settled");
+    }, 950);
+  }
+
   if (!prefersReducedMotion && "IntersectionObserver" in window) {
     const revealObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
             entry.target.classList.add("is-visible");
+            settleReveal(entry.target);
             revealObserver.unobserve(entry.target);
           }
         }
@@ -30,7 +40,7 @@
     }
   } else {
     for (const node of revealNodes) {
-      node.classList.add("is-visible");
+      node.classList.add("is-visible", "is-settled");
     }
   }
 
@@ -74,39 +84,115 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. Subtle Apple-Style Scroll Scale on Flagship Hardware Frame
+     3. Scroll-Progress Perspective Tilt on Flagship Showcase Frame
      ------------------------------------------------------------------------ */
   const showcaseStage = document.getElementById("showcase-stage");
   const showcaseFrame = document.getElementById("showcase-frame");
 
-  function syncShowcaseElevation() {
-    if (prefersReducedMotion || !showcaseStage || !showcaseFrame) return;
+  function syncShowcasePerspective() {
+    if (!showcaseStage || !showcaseFrame) return;
+    if (prefersReducedMotion) {
+      showcaseFrame.style.transform = "";
+      return;
+    }
+
     const rect = showcaseStage.getBoundingClientRect();
     const viewH = window.innerHeight || 900;
-    const rawProgress = (viewH - rect.top) / (viewH * 0.78);
+    const stageCenter = rect.top + rect.height * 0.45;
+    const startY = viewH * 0.98;
+    const targetY = viewH * 0.52;
+    const rawProgress = (startY - stageCenter) / Math.max(1, startY - targetY);
     const clamped = Math.max(0, Math.min(1, rawProgress));
-    const scale = 0.955 + clamped * 0.045;
-    showcaseFrame.style.transform = `scale(${scale.toFixed(4)})`;
+    const eased = 1 - Math.pow(1 - clamped, 2.2);
+
+    const rotateX = 5 * (1 - eased);
+    const scale = 0.965 + eased * 0.035;
+    const translateY = 14 * (1 - eased);
+
+    showcaseFrame.style.transform =
+      `perspective(1200px) rotateX(${rotateX.toFixed(3)}deg) scale(${scale.toFixed(4)}) translateY(${translateY.toFixed(2)}px)`;
   }
 
-  let rafPending = false;
+  let scrollRafPending = false;
   function onScrollOrResize() {
-    if (rafPending) return;
-    rafPending = true;
+    if (scrollRafPending) return;
+    scrollRafPending = true;
     window.requestAnimationFrame(() => {
-      rafPending = false;
+      scrollRafPending = false;
       syncNavAppearance();
-      syncShowcaseElevation();
+      syncShowcasePerspective();
     });
   }
 
   window.addEventListener("scroll", onScrollOrResize, { passive: true });
   window.addEventListener("resize", onScrollOrResize, { passive: true });
   syncNavAppearance();
-  syncShowcaseElevation();
+  syncShowcasePerspective();
 
   /* ------------------------------------------------------------------------
-     4. Accessible Mobile Drawer
+     4. Cursor-Tracking Radial Spotlight Glow (#showcase-frame & .pro-card)
+     ------------------------------------------------------------------------ */
+  const flagshipSection = document.getElementById("work");
+
+  if (flagshipSection && !prefersReducedMotion && hasFinePointer) {
+    let activeSpotTarget = null;
+    let pointerRafPending = false;
+    let latestPointerEvent = null;
+
+    function clearActiveSpot() {
+      if (activeSpotTarget) {
+        activeSpotTarget.classList.remove("is-spotlit");
+        activeSpotTarget = null;
+      }
+    }
+
+    function applySpotlightFrame() {
+      pointerRafPending = false;
+      const event = latestPointerEvent;
+      if (!event) return;
+
+      const target = event.target instanceof Element ? event.target.closest("[data-spotlight]") : null;
+      if (!target || !flagshipSection.contains(target)) {
+        clearActiveSpot();
+        return;
+      }
+
+      if (activeSpotTarget && activeSpotTarget !== target) {
+        activeSpotTarget.classList.remove("is-spotlit");
+      }
+      activeSpotTarget = target;
+
+      const rect = target.getBoundingClientRect();
+      const mx = event.clientX - rect.left;
+      const my = event.clientY - rect.top;
+      target.style.setProperty("--mx", `${mx.toFixed(1)}px`);
+      target.style.setProperty("--my", `${my.toFixed(1)}px`);
+      target.classList.add("is-spotlit");
+    }
+
+    flagshipSection.addEventListener(
+      "pointermove",
+      (event) => {
+        if (event.pointerType && event.pointerType !== "mouse" && event.pointerType !== "pen") {
+          return;
+        }
+        latestPointerEvent = event;
+        if (!pointerRafPending) {
+          pointerRafPending = true;
+          window.requestAnimationFrame(applySpotlightFrame);
+        }
+      },
+      { passive: true },
+    );
+
+    flagshipSection.addEventListener("pointerleave", () => {
+      latestPointerEvent = null;
+      clearActiveSpot();
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     5. Accessible Mobile Drawer
      ------------------------------------------------------------------------ */
   const menuBtn = document.getElementById("nav-menu-btn");
   const mobileDrawer = document.getElementById("mobile-drawer");
@@ -135,7 +221,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     5. Accessible Dungeon Escape Video Demo Modal
+     6. Accessible Dungeon Escape Video Demo Modal
      ------------------------------------------------------------------------ */
   const demoModal = document.getElementById("demo-modal");
   const demoModalClose = document.getElementById("demo-modal-close");
@@ -197,7 +283,7 @@
   });
 
   /* ------------------------------------------------------------------------
-     6. One-Click Copy Email Button
+     7. One-Click Copy Email Button
      ------------------------------------------------------------------------ */
   const copyEmailBtn = document.getElementById("copy-email-btn");
   const copyFeedback = document.getElementById("copy-feedback");
