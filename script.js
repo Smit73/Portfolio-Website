@@ -68,6 +68,148 @@
   }
 
   /* ------------------------------------------------------------------------
+     1c. Pixel-Exact Vignette Cursor Targeting (Untransformed Local Coords)
+     Measures actual button centers inside each .vignette via offsetParent
+     walking so cursor tips land dead-center regardless of 3D tilt or width.
+     ------------------------------------------------------------------------ */
+  function getLocalPoint(stage, target, xRatio = 0.5, yRatio = 0.52) {
+    if (!stage || !target) return null;
+    if (target.offsetWidth === 0 && target.offsetHeight === 0) return null;
+
+    let x = target.offsetWidth * xRatio;
+    let y = target.offsetHeight * yRatio;
+    let node = target;
+
+    while (node && node !== stage) {
+      x += node.offsetLeft;
+      y += node.offsetTop;
+      const parent = node.offsetParent;
+      if (!parent) return null;
+      if (parent !== stage) {
+        x += parent.clientLeft;
+        y += parent.clientTop;
+      }
+      node = parent;
+    }
+
+    return node === stage ? { x, y } : null;
+  }
+
+  function setCursorVar(stage, prefix, point) {
+    if (!stage || !point) return;
+    stage.style.setProperty(`${prefix}-x`, `${point.x.toFixed(1)}px`);
+    stage.style.setProperty(`${prefix}-y`, `${point.y.toFixed(1)}px`);
+  }
+
+  function syncVignetteCursor(stage) {
+    const kind = stage.dataset.vignette;
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    if (!kind || w === 0 || h === 0) return;
+
+    if (kind === "terminal") {
+      const c1 = getLocalPoint(stage, stage.querySelector(".vt-long-btn"));
+      const c2 = getLocalPoint(stage, stage.querySelector(".vt-size-25"));
+      const c3 = getLocalPoint(stage, stage.querySelector(".vt-submit-btn"));
+      if (c1) {
+        setCursorVar(stage, "--vt-c0", {
+          x: Math.max(12, c1.x - Math.min(96, w * 0.14)),
+          y: Math.max(12, c1.y - Math.min(28, h * 0.08)),
+        });
+        setCursorVar(stage, "--vt-c1", c1);
+      }
+      setCursorVar(stage, "--vt-c2", c2);
+      setCursorVar(stage, "--vt-c3", c3);
+      setCursorVar(stage, "--vt-rest", { x: w * 0.52, y: h * 0.54 });
+    } else if (kind === "forecast") {
+      const c1 = getLocalPoint(stage, stage.querySelector(".vf-run-btn"));
+      setCursorVar(stage, "--vf-c0", { x: w * 0.52, y: h * 0.44 });
+      setCursorVar(stage, "--vf-c1", c1);
+      setCursorVar(stage, "--vf-rest", { x: w * 0.72, y: h * 0.54 });
+    } else if (kind === "screener") {
+      const c1 = getLocalPoint(stage, stage.querySelector(".vs-pill--upside"));
+      setCursorVar(stage, "--vs-c0", { x: w * 0.18, y: h * 0.38 });
+      setCursorVar(stage, "--vs-c1", c1);
+      setCursorVar(stage, "--vs-rest", { x: w * 0.72, y: h * 0.44 });
+    } else if (kind === "dungeon") {
+      // .vd-mini-play is centered at 50%/50% inside .vd-board via translate(-50%, -50%).
+      const c1 = getLocalPoint(stage, stage.querySelector(".vd-board"), 0.5, 0.5);
+      setCursorVar(stage, "--vd-c0", { x: w * 0.32, y: h * 0.74 });
+      setCursorVar(stage, "--vd-c1", c1);
+      setCursorVar(stage, "--vd-rest", { x: w * 0.66, y: h * 0.74 });
+    }
+  }
+
+  function syncAllVignetteCursors() {
+    for (const stage of vignetteNodes) {
+      syncVignetteCursor(stage);
+    }
+  }
+
+  if (vignetteNodes.length > 0) {
+    syncAllVignetteCursors();
+
+    let cursorRafPending = false;
+    function scheduleCursorSync() {
+      if (cursorRafPending) return;
+      cursorRafPending = true;
+      window.requestAnimationFrame(() => {
+        cursorRafPending = false;
+        syncAllVignetteCursors();
+      });
+    }
+
+    if ("ResizeObserver" in window) {
+      const cursorResizeObserver = new ResizeObserver(scheduleCursorSync);
+      for (const stage of vignetteNodes) {
+        cursorResizeObserver.observe(stage);
+      }
+    } else {
+      window.addEventListener("resize", scheduleCursorSync, { passive: true });
+    }
+
+    window.addEventListener("load", syncAllVignetteCursors, { once: true });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(syncAllVignetteCursors);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     1d. Flagship Demo Video Motion & Viewport Control
+     Pauses on poster/first frame under prefers-reduced-motion: reduce, and
+     pauses off-screen to preserve battery and scroll frame pacing.
+     ------------------------------------------------------------------------ */
+  const flagshipVideo = document.getElementById("terminal-demo-video");
+  if (flagshipVideo) {
+    if (prefersReducedMotion) {
+      flagshipVideo.removeAttribute("autoplay");
+      flagshipVideo.pause();
+      try {
+        flagshipVideo.currentTime = 0;
+      } catch {
+        // Ignore if metadata is not yet loaded.
+      }
+    } else if ("IntersectionObserver" in window) {
+      const videoObserver = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              const p = flagshipVideo.play();
+              if (p && typeof p.catch === "function") {
+                p.catch(() => {});
+              }
+            } else {
+              flagshipVideo.pause();
+            }
+          }
+        },
+        { threshold: 0.15 },
+      );
+      videoObserver.observe(flagshipVideo);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
      2. Adaptive Sticky Glass Nav (Light <-> Dark Pro band) + Active Link
      ------------------------------------------------------------------------ */
   const siteNav = document.getElementById("site-nav");
