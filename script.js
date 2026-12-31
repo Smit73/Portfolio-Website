@@ -45,6 +45,29 @@
   }
 
   /* ------------------------------------------------------------------------
+     1b. Viewport-Aware Vignette Playback (Pause off-screen animations)
+     ------------------------------------------------------------------------ */
+  const vignetteNodes = document.querySelectorAll(".vignette");
+  if (!prefersReducedMotion && "IntersectionObserver" in window && vignetteNodes.length > 0) {
+    const vignetteObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          entry.target.classList.toggle("is-in-view", entry.isIntersecting);
+        }
+      },
+      { threshold: 0.15 },
+    );
+
+    for (const node of vignetteNodes) {
+      vignetteObserver.observe(node);
+    }
+  } else {
+    for (const node of vignetteNodes) {
+      node.classList.add("is-in-view");
+    }
+  }
+
+  /* ------------------------------------------------------------------------
      2. Adaptive Sticky Glass Nav (Light <-> Dark Pro band) + Active Link
      ------------------------------------------------------------------------ */
   const siteNav = document.getElementById("site-nav");
